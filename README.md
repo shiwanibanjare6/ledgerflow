@@ -136,6 +136,4 @@ frontend/
 
 ---
 
-## Credits
 
-Originally built as a team semester project with [Adya Pandey](https://github.com/adya07pandey). This version is maintained by [Shiwani Banjare](https://github.com/shiwanibanjare6) and adds the LedgerFlow redesign, CSV export, a tenant-isolation fix on the dashboard route, exact balance checks and other fixes.
