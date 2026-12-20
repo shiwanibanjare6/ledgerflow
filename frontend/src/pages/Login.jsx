@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom"
 import { login } from "../api/auth";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import AuthSidePanel from "../components/AuthSidePanel";
 
 export default function Login() {
     const navigate = useNavigate();
@@ -43,11 +44,9 @@ export default function Login() {
         <>
             <div className="signuppage">
                 <div className="signupbox">
-                    <div className="signupleft">
-
-                    </div>
+                    <AuthSidePanel title="Your books, balanced and in one place." />
                     <div className="signupright">
-                        <img src="/logo.png" alt="" />
+                        <img src="/logo.svg" alt="" />
                         <h2>Welcome Back!</h2>
                         <input name = "email" type="email" placeholder="Email" onChange={handleChange} />
                         <input name = "password" type="password" placeholder="Password" onChange={handleChange} />
@@ -55,7 +54,7 @@ export default function Login() {
                         <button disabled={loading} className="signupbtn" onClick={handleLogin}>{loading ? "Logging in..." : "Login"}</button>
                         <p>
                             Don't have an account?
-                            <button className="signup-change" onClick={() => navigate("../signup")}> <u>Signup</u></button>
+                            <button className="signup-change" onClick={() => navigate("../signup")}> <u>Sign up</u></button>
                         </p>
 
                     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { createTransaction, getAllTransactions, getTransaction, reverseTransaction } from "../api/transactions";
+import { createTransaction, getAllTransactions, getEveryTransaction, getTransaction, reverseTransaction } from "../api/transactions";
 import { getAccounts } from "../api/accounts";
+import { downloadCsv, formatINR } from "../utils/format";
 
 export default function Transactions({ org }) {
     const [newTransaction, setNewTransaction] = useState(false);
@@ -9,6 +10,7 @@ export default function Transactions({ org }) {
     const [totalPages, setTotalPages] = useState(1);
     const [selectedTransaction, setSelectedTransaction] = useState(null);
     const [accounts, setAccounts] = useState([]);
+    const [exporting, setExporting] = useState(false);
     const [form, setForm] = useState({
         description: "",
         entries: [
@@ -36,13 +38,12 @@ export default function Transactions({ org }) {
             alert("Transaction reversed");
 
             setSelectedTransaction(null);
-            fetchTransactions(); // refresh table
+            fetchTransactions(page); // refresh the page the user is on
         } catch (err) {
             alert(err.response?.data?.message || "Error");
         }
     };
     const fetchTransactions = async (p) => {
-        console.log(p)
         const res = await getAllTransactions(org.orgId, p);
 
         setTransactions(res.data);
@@ -68,7 +69,8 @@ export default function Transactions({ org }) {
         .filter((e) => e.type === "CREDIT")
         .reduce((sum, e) => sum + Number(e.amount || 0), 0);
 
-    const isBalanced = totalDebit === totalCredit && totalDebit > 0;
+    // Compare in paise so floating-point sums like 0.1 + 0.2 don't break the check
+    const isBalanced = Math.round(totalDebit * 100) === Math.round(totalCredit * 100) && totalDebit > 0;
 
     const addRow = () => {
         setForm({
@@ -102,10 +104,9 @@ export default function Transactions({ org }) {
         try {
             // Include orgId in the transaction payload
 
-            console.log(org)
-            await createTransaction(form, org.orgId); // <-- pass orgId as 2nd argument
+            await createTransaction(form, org.orgId);
             setNewTransaction(false);
-            fetchTransactions();
+            fetchTransactions(page);
             alert("Transaction created");
 
             setForm({
@@ -124,11 +125,47 @@ export default function Transactions({ org }) {
 
 
 
+    // Export every transaction of this organization (all pages), not just the visible page
+    const handleExport = async () => {
+        try {
+            setExporting(true);
+            const rows = await getEveryTransaction(org.orgId);
+            const today = new Date().toISOString().slice(0, 10);
+
+            downloadCsv(
+                `${org.orgName}-transactions-${today}.csv`,
+                rows.map((t) => ({
+                    date: new Date(t.createdAt).toLocaleDateString("en-IN"),
+                    description: t.description,
+                    status: t.isReversed ? "REVERSED" : t.status,
+                    createdBy: t.createdBy,
+                    amount: t.debit,
+                })),
+                [
+                    { key: "date", label: "Date" },
+                    { key: "description", label: "Description" },
+                    { key: "status", label: "Status" },
+                    { key: "createdBy", label: "Created By" },
+                    { key: "amount", label: "Amount (INR)" },
+                ]
+            );
+        } catch (err) {
+            alert("Could not export transactions");
+        } finally {
+            setExporting(false);
+        }
+    };
+
     return (
         <>
             <div className="header">
                 <h2>Transactions</h2>
-                <button onClick={() => { setNewTransaction(true) }} >+ Transactions</button>
+                <div className="header-actions">
+                    <button className="btn-secondary" onClick={handleExport} disabled={exporting}>
+                        {exporting ? "Exporting..." : "Export CSV"}
+                    </button>
+                    <button onClick={() => { setNewTransaction(true) }}>+ New Transaction</button>
+                </div>
             </div>
 
             {newTransaction &&
@@ -206,8 +243,8 @@ export default function Transactions({ org }) {
 
                             {/* Totals */}
                             <div className="totals">
-                                <p>Debit: {totalDebit}</p>
-                                <p>Credit: {totalCredit}</p>
+                                <p>Debit: {formatINR(totalDebit)}</p>
+                                <p>Credit: {formatINR(totalCredit)}</p>
                                 <p className={isBalanced ? "balanced" : "not-balanced"}>
                                     {isBalanced ? "Balanced ✅" : "Not Balanced ❌"}
                                 </p>
@@ -246,8 +283,8 @@ export default function Transactions({ org }) {
                     <h2>{selectedTransaction.description}</h2>
 
                     <div className="detail-meta">
-                        <p><b>Status:</b> {selectedTransaction.status}</p>
-                        <p><b>Date:</b> {new Date(selectedTransaction.createdAt).toLocaleDateString()}</p>
+                        <p><b>Status:</b> {selectedTransaction.isReversed ? "REVERSED" : selectedTransaction.status}</p>
+                        <p><b>Date:</b> {new Date(selectedTransaction.createdAt).toLocaleDateString("en-IN")}</p>
                         <p><b>Created By:</b> {selectedTransaction.createdBy.name}</p>
                     </div>
 
@@ -265,7 +302,7 @@ export default function Transactions({ org }) {
                                 <tr key={i}>
                                     <td>{e.accountName}</td>
                                     <td>{e.type}</td>
-                                    <td>{e.amount}</td>
+                                    <td>{formatINR(e.amount)}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -297,10 +334,14 @@ export default function Transactions({ org }) {
                                 <tr key={t.id} onClick={() => handleRowClick(t.id)}>
                                     <td>{t.id.slice(0, 3)}...</td>
                                     <td>{t.description}</td>
-                                    <td>{t.status}</td>
+                                    <td>
+                                        <span className={`status-pill ${t.isReversed ? "reversed" : "posted"}`}>
+                                            {t.isReversed ? "Reversed" : "Posted"}
+                                        </span>
+                                    </td>
                                     <td>{t.createdBy}</td>
-                                    <td>{new Date(t.createdAt).toLocaleDateString()}</td>
-                                    <td>{t.debit > 0 ? t.debit : t.credit}</td>
+                                    <td>{new Date(t.createdAt).toLocaleDateString("en-IN")}</td>
+                                    <td>{formatINR(t.debit)}</td>
                                 </tr>
                             ))}
                         </tbody>

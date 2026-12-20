@@ -1,12 +1,12 @@
 {
-  "name": "backend",
+  "name": "ledgerflow-backend",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "nodemon src/server.js",
-    "start": "node server.js"
+    "start": "node src/server.js"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

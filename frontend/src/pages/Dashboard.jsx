@@ -5,6 +5,15 @@ import Accounts from "../components/Accounts";
 import Ledger from "../components/Ledger";
 import Users from "../components/Users";
 import { getMyself } from "../api/auth";
+import { FiGrid, FiRepeat, FiCreditCard, FiBookOpen, FiUsers } from "react-icons/fi";
+
+const NAV_ITEMS = [
+    { key: "dashboard", label: "Dashboard", icon: FiGrid },
+    { key: "transactions", label: "Transactions", icon: FiRepeat },
+    { key: "accounts", label: "Accounts", icon: FiCreditCard },
+    { key: "ledger", label: "Ledger", icon: FiBookOpen },
+    { key: "users", label: "Team", icon: FiUsers },
+];
 
 export default function Dashboard() {
     const [activeComponent, setActiveComponent] = useState("dashboard");
@@ -44,7 +53,7 @@ export default function Dashboard() {
     return (
         <div className="wholepage">
             <div className="navbar">
-                <img src="/logo.png" alt="logo" />
+                <img src="/logo.svg" alt="logo" />
                 <select
                     className="org-selector"
                     value={selectedOrg?.orgId || ""}
@@ -63,23 +72,14 @@ export default function Dashboard() {
             </div>
 
             <div className="mainside">
-                <div className="leftside">
-                    <button className={getButtonClass("dashboard")} onClick={() => setActiveComponent("dashboard")}>
-                        Dashboard
-                    </button>
-                    <button className={getButtonClass("transactions")} onClick={() => setActiveComponent("transactions")}>
-                        Transactions
-                    </button>
-                    <button className={getButtonClass("accounts")} onClick={() => setActiveComponent("accounts")}>
-                        Accounts
-                    </button>
-                    <button className={getButtonClass("ledger")} onClick={() => setActiveComponent("ledger")}>
-                        Ledger
-                    </button>
-                    <button className={getButtonClass("users")} onClick={() => setActiveComponent("users")}>
-                        Users
-                    </button>
-                </div>
+                <nav className="leftside">
+                    {NAV_ITEMS.map(({ key, label, icon: Icon }) => (
+                        <button key={key} className={getButtonClass(key)} onClick={() => setActiveComponent(key)}>
+                            <Icon className="nav-icon" />
+                            {label}
+                        </button>
+                    ))}
+                </nav>
 
                 <div className="rightside">
                     {activeComponent === "dashboard" && <Dash org={selectedOrg} />}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom"
 import { signupInit, signupVerify } from "../api/auth";
 import { FaArrowLeft } from 'react-icons/fa';
+import AuthSidePanel from "../components/AuthSidePanel";
 export default function Signup() {
     const navigate = useNavigate();
     const [form, setForm] = useState({
@@ -87,12 +88,10 @@ export default function Signup() {
         <>
             <div className="signuppage">
                 <div className="signupbox">
-                    <div className="signupleft">
-
-                    </div>
+                    <AuthSidePanel title="Start keeping books that always balance." />
                     <div className="signupright">
                         {verifybox && <button className="backbtn" onClick={() => setVerifyBox(false)}> <FaArrowLeft /></button>}
-                        <img src="/logo.png" alt="" />
+                        <img src="/logo.svg" alt="" />
                         <h2>Create Account!</h2>
                         {verifybox &&
                             <>
@@ -114,7 +113,7 @@ export default function Signup() {
                                 <button disabled={loading} className="signupbtn" onClick={handleSignup}>{loading ? "Signing up..." : "Signup"}</button>
                                 <p>
                                     Already have an account?
-                                    <button className="signup-change" onClick={() => { navigate("../login") }} > <u>Login</u></button>
+                                    <button className="signup-change" onClick={() => { navigate("../login") }} > <u>Log in</u></button>
                                 </p>
 
                             </>

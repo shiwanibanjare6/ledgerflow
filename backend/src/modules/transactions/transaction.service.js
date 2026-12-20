@@ -13,7 +13,8 @@ export const createTransaction = async (data, userId, orgId) => {
         else credit += Number(e.amount);
     }
 
-    if (debit !== credit) {
+    // Compare in paise (integers): float sums such as 0.1 + 0.2 never equal 0.3 exactly
+    if (Math.round(debit * 100) !== Math.round(credit * 100)) {
         throw new Error("Transaction not balanced");
     }
 
@@ -82,6 +83,8 @@ export const getTransactionById = async (transactionId, orgId) => {
     id: transaction.id,
     description: transaction.description,
     status: transaction.status,
+    isReversed: transaction.isReversed,
+    reversedFromId: transaction.reversedFromId,
     createdAt: transaction.createdAt,
     createdBy: transaction.createdBy,
 
@@ -184,6 +187,8 @@ export const getAllTransactions = async (orgId, page = 1, limit = 10) => {
     return {
       id: t.id,
       description: t.description,
+      status: t.status,
+      isReversed: t.isReversed,
       createdAt: t.createdAt,
       createdBy: t.createdBy?.name,
       debit,

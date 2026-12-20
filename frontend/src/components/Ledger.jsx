@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getAccounts } from "../api/accounts";
 import { getLedger } from "../api/ledger";
+import { formatINR } from "../utils/format";
 
 export default function Ledger({ org }) {
   const [accounts, setAccounts] = useState([]);
@@ -84,12 +85,12 @@ export default function Ledger({ org }) {
                 ledger.map((row, i) => (
                   <tr key={i}>
                     <td>
-                      {new Date(row.date).toLocaleDateString()}
+                      {new Date(row.date).toLocaleDateString("en-IN")}
                     </td>
                     <td>{row.description}</td>
-                    <td>{row.debit || "—"}</td>
-                    <td>{row.credit || "—"}</td>
-                    <td>{row.balance}</td>
+                    <td>{row.debit ? formatINR(row.debit) : "—"}</td>
+                    <td>{row.credit ? formatINR(row.credit) : "—"}</td>
+                    <td className={row.balance < 0 ? "expense" : ""}>{formatINR(row.balance)}</td>
                   </tr>
                 ))
               ) : (

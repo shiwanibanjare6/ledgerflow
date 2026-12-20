@@ -2,8 +2,13 @@ import { useEffect, useState } from "react";
 import { getDashboard } from "../api/dashboard";
 import {
     BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-    PieChart, Pie
+    PieChart, Pie, Cell, Legend
 } from "recharts";
+import { formatINR } from "../utils/format";
+
+const INCOME = "#059669";
+const EXPENSE = "#e11d48";
+const CATEGORY_COLORS = ["#4f46e5", "#0ea5e9", "#f59e0b", "#10b981", "#ec4899", "#8b5cf6", "#64748b"];
 
 export default function Dash({ org }) {
     const [data, setData] = useState(null);
@@ -41,17 +46,17 @@ export default function Dash({ org }) {
             <div className="cards">
                 <div className="card">
                     <h4>Total Income</h4>
-                    <p>₹{summary.income}</p>
+                    <p className="income">{formatINR(summary.income)}</p>
                 </div>
 
                 <div className="card">
                     <h4>Total Expense</h4>
-                    <p>₹{summary.expense}</p>
+                    <p className="expense">{formatINR(summary.expense)}</p>
                 </div>
 
                 <div className="card">
                     <h4>Net Balance</h4>
-                    <p>₹{summary.net}</p>
+                    <p className={summary.net >= 0 ? "income" : "expense"}>{formatINR(summary.net)}</p>
                 </div>
 
                 <div className="card">
@@ -69,14 +74,15 @@ export default function Dash({ org }) {
                     <ResponsiveContainer width="100%" height={250}>
                         <BarChart data={barData}>
                             <XAxis dataKey="name" />
-                            <YAxis />
-                            <Tooltip />
+                            <YAxis tickFormatter={(v) => formatINR(v).replace(".00", "")} width={90} />
+                            <Tooltip formatter={(v) => formatINR(v)} />
 
-                            <Bar dataKey="value">
+                            {/* <Cell> must be capitalised: lowercase <cell> is ignored by Recharts */}
+                            <Bar dataKey="value" radius={[6, 6, 0, 0]}>
                                 {barData.map((entry, index) => (
-                                    <cell
+                                    <Cell
                                         key={index}
-                                        fill={entry.name === "Income" ? "#1f4843" : "#d9534f"}
+                                        fill={entry.name === "Income" ? INCOME : EXPENSE}
                                     />
                                 ))}
                             </Bar>
@@ -94,10 +100,16 @@ export default function Dash({ org }) {
                                     data={pieData}
                                     dataKey="value"
                                     nameKey="name"
-                                    outerRadius={80}
-                                    fill="#1f4843"
-                                />
-                                <Tooltip />
+                                    innerRadius={50}
+                                    outerRadius={85}
+                                    paddingAngle={2}
+                                >
+                                    {pieData.map((entry, index) => (
+                                        <Cell key={entry.name} fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]} />
+                                    ))}
+                                </Pie>
+                                <Tooltip formatter={(v) => formatINR(v)} />
+                                <Legend />
                             </PieChart>
                         ) : (
                             <p>No data available</p>
@@ -118,7 +130,7 @@ export default function Dash({ org }) {
                         <tbody>
                             {recentTransactions.map((t) => (
                                 <tr key={t.id}>
-                                    <td>{new Date(t.createdAt).toLocaleDateString()}</td>
+                                    <td>{new Date(t.createdAt).toLocaleDateString("en-IN")}</td>
                                     <td>{t.description}</td>
                                 </tr>
                             ))}
@@ -140,7 +152,7 @@ export default function Dash({ org }) {
                             {accountBalances.map((a, i) => (
                                 <tr key={i}>
                                     <td>{a.account}</td>
-                                    <td>₹{a.balance}</td>
+                                    <td>{formatINR(a.balance)}</td>
                                 </tr>
                             ))}
                         </tbody>

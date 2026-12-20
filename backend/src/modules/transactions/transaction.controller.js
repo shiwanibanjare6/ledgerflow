@@ -69,8 +69,9 @@ export const getAllTransactions = async (req, res) => {
   try {
     const orgId = req.headers["x-org-id"];
 
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
+    // Clamp paging input so a client can't request page 0 or 1,000,000 rows at once.
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 10, 1), 100);
 
     const result = await service.getAllTransactions(orgId, page, limit);
 

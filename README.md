@@ -1,253 +1,141 @@
-# 🚀 Multi-Tenant Fintech SaaS Backend
+# LedgerFlow
 
-## Overview
+**Multi-tenant, double-entry accounting for small businesses.** One account can run the books for several organizations. Every transaction must balance before it is saved, mistakes are fixed with reversals instead of deletes, and each teammate gets a role that decides what they can see and change.
 
-This project is a backend system for a multi-tenant financial SaaS platform. It enables organizations to manage financial records, users, and analytics within isolated environments.
+**Stack:** React · Node.js · Express · Prisma · PostgreSQL · JWT · Recharts
 
-This system is designed as a production-style backend inspired by real-world fintech platforms such as Stripe and QuickBooks.
-
----
-
-## SaaS Architecture
-
-- Multi-tenant system using organization-based isolation
-- Each user belongs to one or more organizations
-- All data is scoped using `orgId`
-- Middleware ensures tenant-level separation
+![LedgerFlow landing page](screenshots/landing.png)
 
 ---
 
-## Key Features
+## What it does
 
-### User and Role Management
-
-- Organization-based user system
-- Role-based access control (RBAC)
-- Roles:
-  - OWNER / ADMIN: full access
-  - ANALYST: read and insights access
-  - VIEWER: read-only access
-- Secure invite-based onboarding
-
----
-
-### Financial Records Management
-
-- Double-entry accounting system
-- Each transaction consists of multiple entries
-- Ensures debit equals credit for every transaction
-- Supports:
-  - Create transactions
-  - View transactions
-  - Reverse transactions
-  - Pagination for large datasets
+| | |
+|---|---|
+| **Double-entry ledger** | A transaction is a set of debit and credit entries. If debits and credits don't match (compared in paise, so floating-point rounding can't sneak through), the API rejects it. |
+| **Atomic writes** | The transaction and all its entries are written inside one database transaction, so a failure never leaves half a transaction behind. |
+| **Reversals, not deletes** | Reversing a transaction posts a new one with every debit and credit swapped, and marks the original as reversed. The history stays complete for auditing. |
+| **Multi-tenant** | Every record belongs to an organization. Each request names its organization, and middleware checks that the user is a member of it before any data is read or written. |
+| **Role-based access** | Owner, Admin, Analyst and Viewer roles, checked per route (for example, only Owners and Admins can post or reverse transactions). |
+| **Secure sign-up** | Email OTP verification with hashed OTPs, a 3-attempt limit and a 24-hour lockout; JWTs in httpOnly cookies; passwords hashed with bcrypt. |
+| **Team invites** | Owners and Admins invite teammates by email with a chosen role. |
+| **Insights** | Dashboard with income vs expense, category breakdown, recent activity and account balances; per-account ledger with a running balance. |
+| **CSV export** | Export every transaction in an organization (all pages) to a spreadsheet-ready CSV. |
 
 ---
 
-### Dashboard and Analytics
+## Screenshots
 
-Provides aggregated insights:
+*Dashboard and transactions are shown with demo data.*
 
-- Total income
-- Total expenses
-- Net balance
-- Category-wise breakdown
-- Recent transactions
-- Account balances
-- Activity logs
+**Dashboard: income vs expense, category breakdown, balances**
 
----
+![Dashboard](screenshots/dashboard.png)
 
-### Ledger System
+**Transactions: status, reversals and CSV export**
 
-- Account-level ledger view
-- Shows debit, credit, and running balance
-- Reflects real accounting behavior
+![Transactions](screenshots/transactions.png)
+
+**Login**
+
+![Login](screenshots/login.png)
 
 ---
 
-### Access Control
+## How a request is checked
 
-- Middleware-based authorization
-- Enforced at API level using roles
-- Prevents unauthorized access to resources
-
----
-
-### Security Features
-
-- JWT-based authentication
-- OTP-based signup verification
-- Token-based invite system
-- Rate limiting:
-  - OTP requests limited to 3 attempts (24-hour block)
-  - Login attempts limited to 3 failures
-
----
-
-## Fintech Design Principles
-
-### Double-Entry Accounting
-
-Each transaction follows the double-entry system where total debits equal total credits.
-
-Example:
-
-- Bank (DEBIT)       50000
-- Revenue (CREDIT)   50000
-
-
-This ensures financial correctness and consistency.
-
----
-
-### Transaction Reversal
-
-Transactions are not deleted. Instead, reversal entries are created.
-
-Example: 
-- Original:
-- Cash (DEBIT)       1000
-- Expense (CREDIT)   1000
-
-Reversal:
-- Cash (CREDIT)      1000
-- Expense (DEBIT)    1000
-
-This preserves audit history and ensures traceability.
-
----
-
-## API Endpoints
-
-### Authentication
-- POST /api/auth/signup/init
-- POST /api/auth/signup/verify
-- POST /api/auth/login
-- POST /api/auth/logout
-- GET /api/auth/me
-
-### Transactions
-- POST /api/transactions
-- GET /api/transactions
-- GET /api/transactions/:id
-- POST /api/transactions/:id/reverse
-
-### Accounts
-- POST /api/accounts
-- GET /api/accounts
-- GET /api/accounts/:id
-- PUT /api/accounts/:id
-
-### Ledger
-- GET /api/ledger/accounts/:accountId
-
-### Users
-- GET /api/users
-- POST /api/users/invite
-- POST /api/users/accept-invite
-
-### Dashboard
-- GET /api/dashboard
-
-
----
-
-## Tech Stack
-
-- Node.js
-- Express
-- Prisma ORM
-- PostgreSQL (Neon)
-- JWT Authentication
-- Nodemailer
-
----
-
-## Project Structure
-
-The backend follows a modular and scalable architecture, organized by feature-based modules.
-Each module encapsulates its own routes, controllers, and business logic.
-```
-backend/
- └── src/
-     └── modules/
-         ├── accounts/
-         │   ├── accounts.controller.js
-         │   ├── accounts.routes.js
-         │   ├── accounts.service.js
-         │   ├── accounts.validation.js
-         │
-         ├── auth/
-         │   ├── auth.controller.js
-         │   ├── auth.routes.js
-         │   ├── auth.service.js
-         │   ├── auth.verification.js
-         │
-         ├── dashboard/
-         │   ├── dashboard.controller.js
-         │   ├── dashboard.routes.js
-         │   ├── dashboard.service.js
-         │
-         ├── ledger/
-         │   ├── ledger.controller.js
-         │   ├── ledger.routes.js
-         │   ├── ledger.service.js
-         │
-         ├── transactions/
-         │   ├── transaction.controller.js
-         │   ├── transaction.routes.js
-         │   ├── transaction.service.js
-         │
-         ├── users/
-         │   ├── user.controller.js
-         │   ├── user.routes.js
-         │   ├── user.service.js
+```text
+Request ──> protect ──────> attachOrg ─────────> allowRoles(...) ──────────────> controller ──> service (Prisma)
+            verifies the    reads the org from   checks the user is a member
+            JWT cookie      the x-org-id header  of that org AND has one of
+                                                 the allowed roles
 ```
 
-## Request Flow and Middleware
+Services always filter by `orgId`, so even a query that forgets a check can only see one organization's data.
 
-Each request follows a structured flow:
+## How a transaction is posted
 
-Client → Route → Controller → Service → Database (Prisma)
-
-- Routes define endpoints
-- Controllers handle request/response
-- Services contain business logic
-- Prisma interacts with the database
-
-Middleware is used for:
-
-- `protect`: authentication using JWT
-- `attachOrg`: tenant isolation (multi-tenant support)
-- `allowRoles`: role-based access control
-
-This design ensures scalability, maintainability, and secure access control.
+```text
+entries ──> sum debits and credits ──> equal? ── no ──> 400 "Transaction not balanced"
+                                          │
+                                         yes
+                                          ▼
+                     prisma.$transaction: create transaction + create all entries
+                     (both succeed, or neither is saved)
+```
 
 ---
 
-## Setup Instructions
+## Data model
+
+```text
+User ──< Membership >── Organization ──< Account
+                 (role)        │
+                               └──< Transaction ──< Entry (account, DEBIT/CREDIT, amount)
+                                        │
+                                        └── reversedFrom → Transaction
 ```
+
+---
+
+## API
+
+All routes except sign-up, login and accept-invite need the JWT cookie; organization routes also need an `x-org-id` header.
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /api/auth/signup/init`, `POST /api/auth/signup/verify`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` |
+| Transactions | `POST /api/transactions`, `GET /api/transactions?page=1&limit=10` (limit capped at 100), `GET /api/transactions/:id`, `POST /api/transactions/:id/reverse` |
+| Accounts | `POST /api/accounts`, `GET /api/accounts`, `GET /api/accounts/:id`, `PUT /api/accounts/:id` |
+| Ledger | `GET /api/ledger/accounts/:accountId` |
+| Team | `GET /api/users`, `POST /api/users/invite`, `POST /api/users/accept-invite` |
+| Dashboard | `GET /api/dashboard` |
+
+---
+
+## Run it locally
+
+**Backend**
+
+```bash
+cd backend
 npm install
-cp .env.example .env
-npx prisma db push
-npx prisma db seed
-npm run dev
+cp .env.example .env        # fill in DATABASE_URL, JWT secrets and email settings
+npx prisma db push          # create the tables
+npx prisma db seed          # optional demo data
+npm run dev                 # http://localhost:5000
 ```
 
-## Assumptions
+**Frontend**
 
-- Each user belongs to at least one organization
-- All financial transactions must be balanced
-- OTP verification is required for account creation
-- Audit logging is simplified
+```bash
+cd frontend
+npm install
+echo "VITE_BACKEND_URL=http://localhost:5000/api" > .env.local
+npm run dev                 # http://localhost:5173
+```
 
 ---
 
-## Conclusion
+## Project structure
 
-This project is a multi-tenant fintech SaaS backend that models real-world accounting systems using double-entry principles, secure user access, and scalable backend architecture.
+```text
+backend/
+  prisma/              schema, migrations, seed
+  src/
+    middleware/        protect (JWT), attachOrg (tenant), allowRoles (RBAC), errors
+    modules/           auth, users, accounts, transactions, ledger, dashboard
+                       (each: routes → controller → service)
+    utils/             JWT, OTP, mailer
+frontend/
+  src/
+    pages/             landing, login, signup, accept invite, dashboard shell
+    components/        dashboard, transactions, accounts, ledger, team
+    utils/format.js    ₹ formatting and CSV export
+```
 
-## Demo Login
-- Email: rahul@mail.com
-- Password: 12345678 
+---
+
+## Credits
+
+Originally built as a team semester project with [Adya Pandey](https://github.com/adya07pandey). This version is maintained by [Shiwani Banjare](https://github.com/shiwanibanjare6) and adds the LedgerFlow redesign, CSV export, a tenant-isolation fix on the dashboard route, exact balance checks and other fixes.

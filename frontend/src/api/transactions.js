@@ -11,15 +11,26 @@ export const createTransaction = async (data, orgId) => {
 };
 
 // ✅ Get All Transactions
-export const getAllTransactions = async (orgId, page) => {
-  console.log(page)
-  const res = await api.get(`/transactions?page=${page}&limit=10`, {
+export const getAllTransactions = async (orgId, page = 1, limit = 10) => {
+  const res = await api.get(`/transactions?page=${page}&limit=${limit}`, {
     headers: {
       "x-org-id": orgId,
     },
   });
-  console.log(res.data.data)
   return res.data;
+};
+
+// Fetch every page (100 rows per request) — used for CSV export
+export const getEveryTransaction = async (orgId) => {
+  const first = await getAllTransactions(orgId, 1, 100);
+  const rows = [...first.data];
+
+  for (let page = 2; page <= first.pagination.totalPages; page++) {
+    const next = await getAllTransactions(orgId, page, 100);
+    rows.push(...next.data);
+  }
+
+  return rows;
 };
 
 // ✅ Get Transaction by ID
