@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import AuthSidePanel from "../components/AuthSidePanel";
 
+// Seeded demo owner (backend/prisma/seed.js) so recruiters can look around in one click
+const DEMO_ACCOUNT = { email: "owner@example.com", password: "12345678" };
+
 export default function Login() {
     const navigate = useNavigate();
     const { fetchUser } = useAuth();
@@ -21,17 +24,17 @@ export default function Login() {
         return null;
     };
 
-    const handleLogin = async() => {
-        const validationError = validateForm();
+    const handleLogin = async(credentials = form) => {
+        const validationError = credentials === form ? validateForm() : null;
         if (validationError) {
             setError(validationError);
             return;
         }
         try{
             setLoading(true)
-            await login(form);
+            setError("");
+            await login(credentials);
             await fetchUser();
-            console.log("navigate");
             navigate("/dashboard");
         }catch(err){
             setError(err.response?.data?.message || "Login failed");
@@ -51,7 +54,10 @@ export default function Login() {
                         <input name = "email" type="email" placeholder="Email" onChange={handleChange} />
                         <input name = "password" type="password" placeholder="Password" onChange={handleChange} />
                         {error && <p className="errortext">{error}</p>}
-                        <button disabled={loading} className="signupbtn" onClick={handleLogin}>{loading ? "Logging in..." : "Login"}</button>
+                        <button disabled={loading} className="signupbtn" onClick={() => handleLogin()}>{loading ? "Logging in..." : "Login"}</button>
+                        <button disabled={loading} className="demobtn" onClick={() => handleLogin(DEMO_ACCOUNT)}>
+                            Try the demo account
+                        </button>
                         <p>
                             Don't have an account?
                             <button className="signup-change" onClick={() => navigate("../signup")}> <u>Sign up</u></button>

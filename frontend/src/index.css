@@ -866,3 +866,15 @@ ul {
   font-weight: 500;
   min-width: 200px;
 }
+
+.demobtn {
+  width: 270px;
+  margin-top: 10px;
+  padding: 9px 0;
+  border-radius: 6px;
+  border: 1px dashed var(--brand-accent);
+  background: transparent;
+  color: var(--brand-accent);
+  font-weight: 600;
+  cursor: pointer;
+}

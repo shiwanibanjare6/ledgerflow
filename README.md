@@ -6,6 +6,8 @@
 
 ![LedgerFlow landing page](screenshots/landing.png)
 
+**Try it:** on the login page, click **Try the demo account** to sign in as the Owner of a seeded "Demo Company". Seeded logins (password `12345678`): `owner@example.com`, `admin@example.com`, `analyst@example.com`, `viewer@example.com`, one per role.
+
 ---
 
 ## What it does
@@ -114,6 +116,16 @@ npm install
 echo "VITE_BACKEND_URL=http://localhost:5000/api" > .env.local
 npm run dev                 # http://localhost:5173
 ```
+
+## Deployment
+
+| Part | Host | Settings |
+|---|---|---|
+| Database | Neon (free PostgreSQL) | Create tables and demo data once from your machine: `npx prisma db push` then `npx prisma db seed`, with `DATABASE_URL` pointing at Neon |
+| Backend | Render web service | Root `backend`, build `npm install && npm run build`, start `npm start`, environment variables from `.env.example` with `NODE_ENV=production` and `FRONTEND_URL` set to the Vercel URL |
+| Frontend | Vercel | Root `frontend`, framework Vite, `VITE_BACKEND_URL` = `https://<render-service>.onrender.com/api`; `vercel.json` sends every route to `index.html` |
+
+Render's free tier blocks outbound SMTP, so in production emails go through Brevo's HTTPS API (`BREVO_API_KEY`, `EMAIL_FROM`); locally Gmail SMTP still works. Auth cookies are `Secure` and `SameSite=None` so they work between the Vercel and Render domains.
 
 ---
 

@@ -24,22 +24,22 @@ async function main() {
   // 👥 USERS
   const users = await Promise.all([
     prisma.user.create({
-      data: { name: "Adya", email: "lefty7304@gmail.com", password },
+      data: { name: "Demo Owner", email: "owner@example.com", password },
     }),
     prisma.user.create({
-      data: { name: "Rahul", email: "rahul@mail.com", password },
+      data: { name: "Demo Admin", email: "admin@example.com", password },
     }),
     prisma.user.create({
-      data: { name: "Priya", email: "priya@mail.com", password },
+      data: { name: "Demo Analyst", email: "analyst@example.com", password },
     }),
     prisma.user.create({
-      data: { name: "Karan", email: "karan@mail.com", password },
+      data: { name: "Demo Viewer", email: "viewer@example.com", password },
     }),
   ]);
 
   // 🏢 ORG
   const org = await prisma.organization.create({
-    data: { name: "Nebula" },
+    data: { name: "Demo Company" },
   });
 
   // 🔐 MEMBERSHIPS
